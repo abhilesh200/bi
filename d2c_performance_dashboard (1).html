@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D2C Performance Dashboard</title>
+<style>
+:root{--ink:#172033;--muted:#718096;--line:#e8edf3;--bg:#f5f7fb;--card:#fff;--blue:#5267e8;--teal:#18a999;--purple:#8b5cf6;--orange:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--ink)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:22px 4.5%;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#5267e8,#8b5cf6);display:grid;place-items:center;color:white;font-weight:800;font-size:19px}
+h1{font-size:21px;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);font-size:12px;margin-top:3px}.period{font-size:12px;color:#5267e8;background:#eef0ff;padding:8px 12px;border-radius:20px;font-weight:700}
+main{max-width:1400px;margin:auto;padding:24px 4.5% 42px}.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:18px}
+.filter{display:flex;flex-direction:column;gap:5px;min-width:140px}.filter label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+select,input{border:1px solid #dfe5ee;background:white;border-radius:8px;padding:9px 10px;color:var(--ink);font:inherit;outline:none}button{border:0;background:#eef0ff;color:#5267e8;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 2px 8px #18213a05}
+.kpi-label{color:var(--muted);font-size:12px;font-weight:600}.kpi-value{font-size:25px;font-weight:800;letter-spacing:-.8px;margin:8px 0 3px}.kpi-foot{font-size:11px;color:var(--muted)}
+.section-title{font-size:15px;font-weight:800;margin:0 0 13px}.charts{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:14px}.chartbox{min-height:290px}.chart{width:100%;height:220px;display:block;overflow:visible}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-weight:700;padding:10px 8px;border-bottom:1px solid var(--line)}td{padding:11px 8px;border-bottom:1px solid #f0f2f6}td:last-child,th:last-child{text-align:right}.rank{display:inline-grid;place-items:center;background:#f0f2ff;color:#5267e8;width:22px;height:22px;border-radius:7px;font-weight:800;margin-right:7px}
+.barline{height:7px;background:#eef1f6;border-radius:8px;overflow:hidden;margin-top:5px}.barfill{height:100%;border-radius:8px;background:linear-gradient(90deg,#5267e8,#8b5cf6)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.charts,.lower{grid-template-columns:1fr}}@media(max-width:480px){main{padding:16px 12px}.grid{gap:9px}.card{padding:13px}.kpi-value{font-size:21px}.filter{flex:1;min-width:125px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">D</div><div><h1>D2C Commerce Intelligence</h1><div class="sub">Channel & product performance overview · FY 2024</div></div></div><div class="period">● LIVE INTERACTIVE REPORT</div></header>
+<main>
+<div class="filters">
+<div class="filter"><label>Date from</label><input type="date" id="from" value="2024-01-01"></div>
+<div class="filter"><label>Date to</label><input type="date" id="to" value="2024-12-31"></div>
+<div class="filter"><label>Channel</label><select id="channel"><option value="">All channels</option></select></div>
+<div class="filter"><label>Category</label><select id="category"><option value="">All categories</option></select></div>
+<div class="filter"><label>City</label><select id="city"><option value="">All cities</option></select></div>
+<div class="filter"><label>Customer segment</label><select id="segment"><option value="">All segments</option><option>Gold</option><option>Silver</option><option>Bronze</option><option>Unknown</option></select></div>
+<button id="reset">Reset filters ↺</button>
+</div>
+<div class="grid">
+<div class="card"><div class="kpi-label">NET REVENUE</div><div class="kpi-value" id="revenue">₹0</div><div class="kpi-foot">After channel discounts</div></div>
+<div class="card"><div class="kpi-label">TOTAL ORDERS</div><div class="kpi-value" id="orders">0</div><div class="kpi-foot">Unique order IDs</div></div>
+<div class="card"><div class="kpi-label">UNITS SOLD</div><div class="kpi-value" id="units">0</div><div class="kpi-foot">Total quantity purchased</div></div>
+<div class="card"><div class="kpi-label">AVERAGE ORDER VALUE</div><div class="kpi-value" id="aov">₹0</div><div class="kpi-foot">Net revenue ÷ orders</div></div>
+</div>
+<div class="charts">
+<div class="card chartbox"><h2 class="section-title">Revenue by sales channel</h2><svg id="channelChart" class="chart" viewBox="0 0 620 230" role="img" aria-label="Revenue by channel"></svg><div class="legend"><span><i class="dot" style="background:#5267e8"></i>Net revenue</span></div></div>
+<div class="card chartbox"><h2 class="section-title">Revenue by category</h2><svg id="categoryChart" class="chart" viewBox="0 0 480 230" role="img" aria-label="Revenue by category"></svg><div class="legend" id="categoryLegend"></div></div>
+</div>
+<div class="lower">
+<div class="card"><h2 class="section-title">Top products by net revenue</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Units</th><th>Net revenue</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
+<div class="card"><h2 class="section-title">Channel performance</h2><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Orders</th><th>Avg discount</th><th>Revenue</th></tr></thead><tbody id="channelRows"></tbody></table></div></div>
+</div>
+</main><footer>Prepared from the supplied 2024 sample datasets · Revenue = quantity × MRP × (1 − discount%)</footer>
+<script>
+const orders = [
+[1001,'2024-11-23','C103','Chennai','Haircare','Hair Mask',2,'Website'],
+[1002,'2024-10-29','C113','Mumbai','Skincare','Sunscreen SPF50',2,'Amazon'],
+[1003,'2024-04-11','C122','Jaipur','Makeup','Lipstick',4,'App'],
+[1004,'2024-12-23','C113','Chennai','Haircare','Hair Mask',3,'Website'],
+[1005,'2024-07-02','C127','Lucknow','Wellness','Collagen Supplement',4,'Website'],
+[1006,'2024-10-09','C109','Lucknow','Wellness','Ashwagandha',2,'App'],
+[1007,'2024-05-28','C102','Hyderabad','Skincare','Face Wash',3,'App'],
+[1008,'2024-07-08','C111','Chennai','Skincare','Night Cream',2,'App'],
+[1009,'2024-08-24','C112','Jaipur','Haircare','Conditioner',1,'Instagram'],
+[1010,'2024-07-24','C108','Hyderabad','Wellness','Vitamin D3',4,'App'],
+[1011,'2024-05-15','C104','Jaipur','Wellness','Ashwagandha',4,'Instagram'],
+[1012,'2024-04-22','C104','Kolkata','Skincare','Vitamin C Serum',1,'WhatsApp'],
+[1013,'2024-11-01','C102','Ahmedabad','Makeup','Eyeliner',3,'Website'],
+[1014,'2024-12-15','C128','Chennai','Wellness','Collagen Supplement',3,'Website'],
+[1015,'2024-05-14','C116','Bengaluru','Skincare','Moisturizer',5,'Instagram'],
+[1016,'2024-03-23','C117','Jaipur','Skincare','Night Cream',3,'Instagram'],
+[1017,'2024-06-06','C107','Hyderabad','Skincare','Vitamin C Serum',4,'App'],
+[1018,'2024-03-06','C121','Jaipur','Haircare','Conditioner',5,'App'],
+[1019,'2024-10-03','C124','Hyderabad','Wellness','Probiotic Blend',3,'WhatsApp'],
+[1020,'2024-03-02','C107','Delhi','Wellness','Collagen Supplement',5,'App'],
+[1021,'2024-01-04','C102','Mumbai','Haircare','Shampoo 250ml',1,'Amazon'],
+[1022,'2024-05-01','C108','Kolkata','Haircare','Hair Oil',2,'Amazon'],
+[1023,'2024-08-30','C107','Kolkata','Makeup','Lipstick',1,'Instagram'],
+[1024,'2024-08-04','C113','Mumbai','Skincare','Vitamin C Serum',4,'App'],
+[1025,'2024-04-08','C106','Kolkata','Haircare','Scalp Serum',2,'Website'],
+[1026,'2024-08-14','C125','Jaipur','Skincare','Vitamin C Serum',5,'App'],
+[1027,'2024-03-26','C113','Kolkata','Haircare','Scalp Serum',1,'WhatsApp'],
+[1028,'2024-05-15','C129','Kolkata','Wellness','Probiotic Blend',5,'App'],
+[1029,'2024-04-07','C109','Mumbai','Skincare','Moisturizer',1,'Amazon'],
+[1030,'2024-09-28','C105','Jaipur','Skincare','Sunscreen SPF50',1,'WhatsApp'],
+[1031,'2024-03-02','C130','Lucknow','Haircare','Hair Oil',5,'WhatsApp'],
+[1032,'2024-12-02','C118','Jaipur','Wellness','Omega 3',2,'App'],
+[1033,'2024-05-15','C112','Chennai','Makeup','Foundation',1,'Amazon'],
+[1034,'2024-02-21','C102','Hyderabad','Wellness','Vitamin D3',3,'Instagram'],
+[1035,'2024-05-25','C105','Jaipur','Wellness','Ashwagandha',5,'Instagram'],
+[1036,'2024-12-05','C103','Bengaluru','Wellness','Collagen Supplement',1,'Instagram'],
+[1037,'2024-05-24','C119','Pune','Haircare','Conditioner',5,'Website'],
+[1038,'2024-11-20','C113','Chennai','Skincare','Vitamin C Serum',3,'App'],
+[1039,'2024-08-14','C117','Ahmedabad','Skincare','Vitamin C Serum',1,'Amazon'],
+[1040,'2024-01-19','C126','Lucknow','Haircare','Scalp Serum',2,'Website'],
+[1041,'2024-07-02','C106','Hyderabad','Skincare','Moisturizer',5,'Amazon'],
+[1042,'2024-03-20','C129','Hyderabad','Haircare','Hair Mask',4,'WhatsApp'],
+[1043,'2024-12-08','C127','Hyderabad','Wellness','Vitamin D3',1,'WhatsApp'],
+[1044,'2024-04-23','C106','Kolkata','Wellness','Omega 3',2,'WhatsApp'],
+[1045,'2024-06-17','C108','Delhi','Wellness','Omega 3',5,'Instagram'],
+[1046,'2024-01-15','C103','Chennai','Haircare','Hair Oil',3,'WhatsApp'],
+[1047,'2024-06-25','C123','Pune','Makeup','Eyeliner',5,'App'],
+[1048,'2024-05-10','C101','Ahmedabad','Skincare','Night Cream',5,'Instagram'],
+[1049,'2024-08-08','C102','Pune','Wellness','Collagen Supplement',3,'Instagram'],
+[1050,'2024-07-25','C122','Jaipur','Haircare','Hair Mask',4,'App']
+];
+const products = {
+'Hair Mask':['Haircare',1047], 'Sunscreen SPF50':['Skincare',1442], 'Lipstick':['Makeup',955],
+'Collagen Supplement':['Wellness',1453], 'Ashwagandha':['Wellness',1410], 'Face Wash':['Skincare',1215],
+'Night Cream':['Skincare',1488], 'Conditioner':['Haircare',1395], 'Vitamin D3':['Wellness',1449],
+'Vitamin C Serum':['Skincare',1813], 'Eyeliner':['Makeup',1426], 'Moisturizer':['Skincare',1358],
+'Probiotic Blend':['Wellness',1441], 'Shampoo 250ml':['Haircare',2169], 'Hair Oil':['Haircare',777],
+'Scalp Serum':['Haircare',529], 'Omega 3':['Wellness',1161], 'Foundation':['Makeup',171]
+};
+const discount = {
+'Vitamin C Serum':{App:5,Website:8,Instagram:10,Amazon:18,WhatsApp:7},
+'Sunscreen SPF50':{App:5,Website:10,Instagram:12,Amazon:20,WhatsApp:8},
+'Moisturizer':{App:0,Website:5,Instagram:8,Amazon:15,WhatsApp:5},
+'Face Wash':{App:0,Website:5,Instagram:5,Amazon:12,WhatsApp:0},
+'Night Cream':{App:5,Website:8,Instagram:10,Amazon:18,WhatsApp:5},
+'Hair Mask':{App:10,Website:12,Instagram:15,Amazon:22,WhatsApp:10},
+'Conditioner':{App:5,Website:8,Instagram:10,Amazon:18,WhatsApp:8},
+'Shampoo 250ml':{App:0,Website:5,Instagram:5,Amazon:12,WhatsApp:0},
+'Scalp Serum':{App:5,Website:5,Instagram:8,Amazon:15,WhatsApp:5},
+'Hair Oil':{App:0,Website:8,Instagram:10,Amazon:20,WhatsApp:5},
+'Collagen Supplement':{App:10,Website:12,Instagram:15,Amazon:20,WhatsApp:10},
+'Vitamin D3':{App:5,Website:8,Instagram:10,Amazon:18,WhatsApp:8},
+'Omega 3':{App:5,Website:10,Instagram:12,Amazon:20,WhatsApp:8},
+'Probiotic Blend':{App:8,Website:10,Instagram:12,Amazon:18,WhatsApp:8},
+'Ashwagandha':{App:5,Website:8,Instagram:10,Amazon:15,WhatsApp:5},
+'Lipstick':{App:5,Website:10,Instagram:15,Amazon:20,WhatsApp:10},
+'Eyeliner':{App:5,Website:8,Instagram:12,Amazon:18,WhatsApp:8},
+'Foundation':{App:10,Website:12,Instagram:15,Amazon:22,WhatsApp:10}
+};
+const segments={C101:'Gold',C102:'Gold',C103:'Gold',C104:'Gold',C105:'Gold',C106:'Gold',C107:'Gold',C108:'Gold',C109:'Silver',C111:'Silver',C112:'Silver',C113:'Silver',C116:'Silver',C117:'Silver',C118:'Silver',C119:'Silver',C121:'Silver',C122:'Silver',C123:'Bronze',C124:'Bronze',C125:'Bronze',C126:'Bronze',C127:'Bronze',C128:'Bronze',C129:'Bronze',C130:'Bronze'};
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const pct=n=>n.toFixed(1)+'%';
+const channels=['App','Website','Instagram','Amazon','WhatsApp'];
+function populate(id,vals){const s=document.getElementById(id);vals.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o)})}
+populate('channel',channels);populate('category',['Haircare','Skincare','Makeup','Wellness']);populate('city',[...new Set(orders.map(x=>x[3]))].sort());
+function selected(){return orders.filter(o=>{
+const seg=segments[o[2]]||'Unknown',d=o[1];
+return (!document.getElementById('from').value||d>=document.getElementById('from').value)&&(!document.getElementById('to').value||d<=document.getElementById('to').value)&&(!document.getElementById('channel').value||o[7]===document.getElementById('channel').value)&&(!document.getElementById('category').value||o[4]===document.getElementById('category').value)&&(!document.getElementById('city').value||o[3]===document.getElementById('city').value)&&(!document.getElementById('segment').value||seg===document.getElementById('segment').value);
+}).map(o=>{let [cat,mrp]=products[o[5]],disc=discount[o[5]][o[7]];return {id:o[0],date:o[1],customer:o[2],city:o[3],category:cat,product:o[5],qty:o[6],channel:o[7],mrp,disc,revenue:o[6]*mrp*(1-disc/100)}})}
+function svgBars(el,data,color='#5267e8'){const svg=document.getElementById(el),entries=Object.entries(data).sort((a,b)=>b[1]-a[1]);let max=Math.max(...entries.map(x=>x[1]),1);svg.innerHTML=entries.map(([name,val],i)=>{let y=12+i*41,w=420*val/max;return `<text x="0" y="${y+13}" fill="#596579" font-size="12">${name}</text><rect x="112" y="${y}" width="420" height="18" rx="6" fill="#eff1f6"/><rect x="112" y="${y}" width="${w}" height="18" rx="6" fill="${color}"/><text x="540" y="${y+13}" fill="#172033" font-size="11" text-anchor="end">${money(val)}</text>`}).join('');svg.setAttribute('viewBox',`0 0 570 ${Math.max(220,entries.length*41+10)}`)}
+function update(){const data=selected(),rev=data.reduce((s,x)=>s+x.revenue,0),units=data.reduce((s,x)=>s+x.qty,0),count=data.length;
+document.getElementById('revenue').textContent=money(rev);document.getElementById('orders').textContent=count.toLocaleString('en-IN');document.getElementById('units').textContent=units.toLocaleString('en-IN');document.getElementById('aov').textContent=money(count?rev/count:0);
+let byCh={},byCat={},byProd={},chOrders={},chDisc={},chN={};
+data.forEach(x=>{byCh[x.channel]=(byCh[x.channel]||0)+x.revenue;byCat[x.category]=(byCat[x.category]||0)+x.revenue;byProd[x.product]=(byProd[x.product]||{rev:0,qty:0});byProd[x.product].rev+=x.revenue;byProd[x.product].qty+=x.qty;chOrders[x.channel]=(chOrders[x.channel]||0)+1;chDisc[x.channel]=(chDisc[x.channel]||0)+x.disc;chN[x.channel]=(chN[x.channel]||0)+1});
+svgBars('channelChart',byCh);svgBars('categoryChart',byCat,'#18a999');
+const colors=['#5267e8','#18a999','#8b5cf6','#f59e0b'];document.getElementById('categoryLegend').innerHTML=Object.keys(byCat).map((k,i)=>`<span><i class="dot" style="background:${colors[i%4]}"></i>${k}</span>`).join('');
+document.getElementById('productRows').innerHTML=Object.entries(byProd).sort((a,b)=>b[1].rev-a[1].rev).slice(0,8).map(([n,v],i)=>`<tr><td><span class="rank">${i+1}</span>${n}</td><td>${v.qty}</td><td>${money(v.rev)}</td></tr>`).join('')||'<tr><td colspan="3">No matching data</td></tr>';
+document.getElementById('channelRows').innerHTML=Object.keys(chOrders).sort((a,b)=>byCh[b]-byCh[a]).map(c=>`<tr><td><b>${c}</b></td><td>${chOrders[c]}</td><td>${pct(chDisc[c]/chN[c])}</td><td>${money(byCh[c])}</td></tr>`).join('')||'<tr><td colspan="4">No matching data</td></tr>';
+}
+['from','to','channel','category','city','segment'].forEach(id=>document.getElementById(id).addEventListener('change',update));
+document.getElementById('reset').addEventListener('click',()=>{document.getElementById('from').value='2024-01-01';document.getElementById('to').value='2024-12-31';['channel','category','city','segment'].forEach(id=>document.getElementById(id).value='');update()});
+update();
+</script></body></html>
